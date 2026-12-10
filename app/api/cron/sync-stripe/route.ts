@@ -52,11 +52,15 @@ export async function GET(request: NextRequest) {
         error: error instanceof Error ? error.message : "Unknown error",
       }
     }
+    const partial = [result.subscriptions, result.invoices, result.payouts].some(
+      (section) => section.errors.length > 0
+    )
     return NextResponse.json({
       message: `Synced ${result.subscriptions.upserted} subscriptions, ${result.invoices.upserted} invoices, and ${result.payouts.upserted} payouts`,
+      partial,
       ...result,
       marketSignals,
-    })
+    }, { status: partial ? 503 : 200 })
   } catch (err) {
     console.error("Stripe sync error:", err)
     return NextResponse.json(

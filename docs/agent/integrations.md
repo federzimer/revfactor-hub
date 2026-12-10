@@ -379,3 +379,5 @@ The Hub's only outbound API. Consumer: the external marketing team's tracking st
 - Every privileged cron route fails closed when `CRON_SECRET` is absent as well as when the bearer value is wrong; a missing deployment variable must never turn a sync endpoint into an unauthenticated route.
 - The daily PriceLabs cron enqueues `inventory_refresh` for every active managed market after its listing/report work. These jobs recalculate vulnerability and fill cached briefs without calling any event provider, so the 90-day PredictHQ beta can be removed or allowed to expire without disabling inventory-only rescoring.
 - GDELT/news and official-feed adapters remain unwired. There is still no external notification, automatic Adjustment mutation, PriceLabs write, PMS write, or OTA write.
+
+Stripe payout reconciliation replaces each payout’s complete transaction snapshot in the service-role-only `replace_stripe_payout_transactions` RPC. The prior snapshot remains available after a failed write. Apply the corresponding migration before rolling out the caller.
