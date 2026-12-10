@@ -9,9 +9,20 @@ CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
 -- "password"; the BEFORE trigger encrypts it before a tuple is stored.
 DO $$
 BEGIN
-  IF has_table_privilege('anon', 'vault.decrypted_secrets', 'SELECT')
-     OR has_table_privilege('authenticated', 'vault.decrypted_secrets', 'SELECT') THEN
-    RAISE EXCEPTION 'Restrict Vault reads before enabling credential encryption';
+  IF EXISTS (
+    SELECT FROM (VALUES ('anon'), ('authenticated')) AS client(role_name)
+    WHERE has_table_privilege(role_name, 'vault.decrypted_secrets', 'SELECT')
+       OR (has_schema_privilege(role_name, 'vault', 'USAGE') AND (
+         has_table_privilege(role_name, 'vault.secrets', 'INSERT,UPDATE,DELETE,TRUNCATE')
+         OR EXISTS (
+           SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+           WHERE n.nspname = 'vault' AND p.prosecdef
+             AND p.proname IN ('create_secret', 'update_secret', 'delete_secret')
+             AND has_function_privilege(role_name, p.oid, 'EXECUTE')
+         )
+       ))
+  ) THEN
+    RAISE EXCEPTION 'Restrict ordinary role access to Vault keys before enabling credential encryption';
   END IF;
   IF NOT EXISTS (SELECT FROM vault.decrypted_secrets WHERE name = 'hub_credential_passwords_v1') THEN
     PERFORM vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'),
