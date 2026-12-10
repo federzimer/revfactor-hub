@@ -8,8 +8,8 @@ export type TeamCredentialInput = {
   name: string
   software: string
   email: string | null
-  password: string | null
-  notes: string | null
+  password?: string | null
+  notes?: string | null
 }
 
 export async function createTeamCredential(input: TeamCredentialInput) {

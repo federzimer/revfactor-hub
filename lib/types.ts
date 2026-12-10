@@ -408,12 +408,11 @@ export type BankTransaction = {
 export type ClientCredential = {
   id: string
   client_id: string
-  external_key: string
   name: string
   software: string
   email: string | null
-  password: string | null
-  notes: string | null
+  has_password: boolean
+  has_notes: boolean
   created_at: string
   updated_at: string
 }
@@ -423,8 +422,8 @@ export type TeamCredential = {
   name: string
   software: string
   email: string | null
-  password: string | null
-  notes: string | null
+  has_password: boolean
+  has_notes: boolean
   created_by: string | null
   created_at: string
   updated_at: string

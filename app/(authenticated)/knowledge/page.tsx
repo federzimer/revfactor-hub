@@ -178,7 +178,7 @@ export default async function KnowledgePage() {
   if (canViewCredentials) {
     const { data: credentialsRaw } = await supabase
       .from("team_credentials")
-      .select("*")
+      .select("id,created_by,name,software,email,has_password,has_notes,created_at,updated_at")
       .order("software")
       .order("name")
     credentials = (credentialsRaw ?? []) as TeamCredential[]

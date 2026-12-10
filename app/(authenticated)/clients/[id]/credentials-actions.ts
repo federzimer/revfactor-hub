@@ -7,8 +7,8 @@ type CredentialInput = {
   name: string
   software: string
   email: string | null
-  password: string | null
-  notes: string | null
+  password?: string | null
+  notes?: string | null
 }
 
 export async function createCredential(clientId: string, input: CredentialInput) {
@@ -28,6 +28,7 @@ export async function updateCredential(id: string, clientId: string, input: Cred
     .from("client_credentials")
     .update({ ...input, updated_at: new Date().toISOString() })
     .eq("id", id)
+    .eq("client_id", clientId)
 
   if (error) return { error: error.message }
   revalidatePath(`/clients/${clientId}`)
@@ -40,6 +41,7 @@ export async function deleteCredential(id: string, clientId: string) {
     .from("client_credentials")
     .delete()
     .eq("id", id)
+    .eq("client_id", clientId)
 
   if (error) return { error: error.message }
   revalidatePath(`/clients/${clientId}`)
