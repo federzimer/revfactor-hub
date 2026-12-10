@@ -6,15 +6,13 @@ import { toast } from "sonner"
 import {
   KeyRound,
   Plus,
-  Eye,
-  EyeOff,
-  Copy,
   Pencil,
   Trash2,
   Loader2,
   ChevronDown,
   ChevronRight,
 } from "lucide-react"
+import { CredentialFieldCell } from "@/components/credentials/credential-field-cell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -96,8 +94,10 @@ function CredentialFormDialog({
   const [name, setName] = useState(credential?.name ?? "")
   const [software, setSoftware] = useState(credential?.software ?? "")
   const [email, setEmail] = useState(credential?.email ?? "")
-  const [password, setPassword] = useState(credential?.password ?? "")
-  const [notes, setNotes] = useState(credential?.notes ?? "")
+  const [password, setPassword] = useState("")
+  const [notes, setNotes] = useState("")
+  const [clearPassword, setClearPassword] = useState(false)
+  const [clearNotes, setClearNotes] = useState(false)
   const router = useRouter()
 
   const isEdit = !!credential
@@ -121,8 +121,8 @@ function CredentialFormDialog({
       name: name.trim(),
       software,
       email: email.trim() || null,
-      password: password || null,
-      notes: notes.trim() || null,
+      ...(clearPassword ? { password: null } : password ? { password } : {}),
+      ...(clearNotes ? { notes: null } : notes.trim() ? { notes: notes.trim() } : {}),
     }
 
     const result = isEdit
@@ -150,8 +150,10 @@ function CredentialFormDialog({
           setName(credential.name)
           setSoftware(credential.software)
           setEmail(credential.email ?? "")
-          setPassword(credential.password ?? "")
-          setNotes(credential.notes ?? "")
+          setPassword("")
+          setClearPassword(false)
+          setNotes("")
+          setClearNotes(false)
         }
       }}
     >
@@ -208,19 +210,30 @@ function CredentialFormDialog({
             <Label htmlFor="cred-password">Password</Label>
             <Input
               id="cred-password"
+              type="password" autoComplete="new-password"
+              disabled={clearPassword}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder={credential?.has_password ? "Leave blank to keep current password" : "Enter password"}
             />
+            {credential?.has_password && <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={clearPassword} onChange={e => setClearPassword(e.target.checked)} />
+              Remove saved password
+            </label>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="cred-notes">Notes</Label>
             <Input
               id="cred-notes"
+              disabled={clearNotes}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. 2FA enabled, phone verified"
+              placeholder={credential?.has_notes ? "Leave blank to keep current notes" : "Enter notes"}
             />
+            {credential?.has_notes && <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={clearNotes} onChange={e => setClearNotes(e.target.checked)} />
+              Remove saved notes
+            </label>}
           </div>
           <DialogFooter>
             <Button type="submit" disabled={loading || !name.trim() || !software}>
@@ -239,51 +252,6 @@ function CredentialFormDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-// ─── Password Cell ──────────────────────────────────────
-
-function PasswordCell({ value }: { value: string | null }) {
-  const [visible, setVisible] = useState(false)
-
-  if (!value) return <span className="text-muted-foreground">—</span>
-
-  async function handleCopy() {
-    await navigator.clipboard.writeText(value!)
-    toast.success("Password copied")
-  }
-
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className="font-mono text-sm">
-        {visible ? value : "••••••••"}
-      </span>
-      <button
-        onClick={(e) => {
-          e.stopPropagation()
-          setVisible((v) => !v)
-        }}
-        className="text-muted-foreground hover:text-foreground transition-colors"
-        title={visible ? "Hide" : "Show"}
-      >
-        {visible ? (
-          <EyeOff className="size-3.5" />
-        ) : (
-          <Eye className="size-3.5" />
-        )}
-      </button>
-      <button
-        onClick={(e) => {
-          e.stopPropagation()
-          handleCopy()
-        }}
-        className="text-muted-foreground hover:text-foreground transition-colors"
-        title="Copy"
-      >
-        <Copy className="size-3.5" />
-      </button>
-    </div>
   )
 }
 
@@ -377,10 +345,10 @@ export function ClientCredentials({
                     {cred.email ?? <span className="text-muted-foreground">—</span>}
                   </TableCell>
                   <TableCell>
-                    <PasswordCell value={cred.password} />
+                    <CredentialFieldCell kind="client" id={cred.id} field="password" present={cred.has_password} />
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                    {cred.notes ?? "—"}
+                  <TableCell className="text-xs text-muted-foreground max-w-[240px]">
+                    <CredentialFieldCell kind="client" id={cred.id} field="notes" present={cred.has_notes} />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-0.5">

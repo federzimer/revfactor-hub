@@ -55,7 +55,7 @@ export default async function ClientPage({
       .single(),
     supabase
       .from("client_credentials")
-      .select("*")
+      .select("id,client_id,name,software,email,has_password,has_notes,created_at,updated_at")
       .eq("client_id", id)
       .order("software")
       .order("name"),
