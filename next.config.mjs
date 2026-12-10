@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The server-only workbook package loads optional storage adapters on demand.
+  serverExternalPackages: ["exceljs"],
   // sharp's native libvips binaries (@img/*) must be traced into the
   // serverless function for the Grant-style report charts on Vercel.
   outputFileTracingIncludes: {
