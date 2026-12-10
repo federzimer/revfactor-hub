@@ -1,0 +1,40 @@
+name: Payout reconciliation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  payouts:
+    name: Payout atomicity
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up unrelated foreign keys and roles in the disposable database
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon;
+          CREATE ROLE authenticated;
+          CREATE ROLE service_role;
+          CREATE TABLE expenses(id uuid PRIMARY KEY);
+          CREATE TABLE listings(id uuid PRIMARY KEY);
+          CREATE TABLE profiles(id uuid PRIMARY KEY);
+          CREATE FUNCTION public.get_my_role() RETURNS text LANGUAGE sql AS 'SELECT NULL::text';
+          SQL
+      - name: Apply the financial schema and verify rollback and replacement
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/032_financial_planning.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261210060000_atomic_stripe_payout_transactions.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/sql/stripe-payout-atomicity.sql

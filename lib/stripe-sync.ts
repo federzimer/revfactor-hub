@@ -282,11 +282,13 @@ export async function syncStripeData(
   }
 
   // Upsert subs in one shot (idempotent on PK)
+  let upsertedSubscriptions = 0
   if (subRows.length > 0) {
     const { error } = await supabase
       .from("stripe_subscriptions")
       .upsert(subRows)
     if (error) subErrors.push(error.message)
+    else upsertedSubscriptions = subRows.length
   }
 
   // Delete subs that no longer exist upstream (removed from Stripe)
@@ -460,18 +462,11 @@ export async function syncStripeData(
         })
       }
 
-      const { error: deleteError } = await supabase
-        .from("stripe_payout_transactions")
-        .delete()
-        .eq("payout_id", payout.id)
-      if (deleteError) throw deleteError
-
-      for (let i = 0; i < transactionRows.length; i += CHUNK) {
-        const { error } = await supabase
-          .from("stripe_payout_transactions")
-          .upsert(transactionRows.slice(i, i + CHUNK))
-        if (error) throw error
-      }
+      const { error } = await supabase.rpc("replace_stripe_payout_transactions", {
+        p_payout_id: payout.id,
+        p_transactions: transactionRows,
+      })
+      if (error) throw error
       return true
     } catch (error) {
       payoutErrors.push(
@@ -496,10 +491,10 @@ export async function syncStripeData(
   }
 
   return {
-    subscriptions: { upserted: subRows.length, errors: subErrors },
+    subscriptions: { upserted: upsertedSubscriptions, errors: subErrors },
     invoices: { upserted: upsertedInv, errors: invErrors },
     payouts: {
-      upserted: payoutRows.length,
+      upserted: upsertedPayoutIds.size,
       reconciled: reconciledPayouts,
       errors: payoutErrors,
     },
